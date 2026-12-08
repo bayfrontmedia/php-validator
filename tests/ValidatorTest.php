@@ -112,6 +112,70 @@ class ValidatorTest extends TestCase
 
     }
 
+    public function testTopLevelNullValue(): void
+    {
+
+        $this->assertSame([
+            'a' => [
+                'isString' => 'The value must be a string'
+            ]
+        ], $this->messages(['a' => null], ['a' => 'required|isString'], true));
+
+        $this->assertSame([], $this->messages(['a' => null], ['a' => 'required|nullable|isString'], true));
+
+        $this->assertSame([
+            0 => [
+                'isString' => 'The value must be a string'
+            ]
+        ], $this->messages([null], [0 => 'required|isString']));
+
+    }
+
+    public function testTopLevelMissingKey(): void
+    {
+
+        $this->assertSame([
+            'a' => [
+                'required' => 'Key does not exist: a'
+            ]
+        ], $this->messages(['b' => 1], ['a' => 'isString'], true));
+
+    }
+
+    public function testLiteralDottedKey(): void
+    {
+
+        // A literal key containing a dot is used before dot notation
+        $this->assertSame([
+            'a.b' => [
+                'isString' => 'The value must be a string'
+            ]
+        ], $this->messages(['a.b' => 5], ['a.b' => 'isString']));
+
+        $this->assertSame([], $this->messages(['a.b' => 5, 'a' => ['b' => 'x']], ['a.b' => 'isInteger']));
+
+    }
+
+    public function testLiteralDottedKeyWithNullValueUsesDotNotation(): void
+    {
+
+        $this->assertSame([
+            'a.b' => [
+                'isInteger' => 'The value must be an integer'
+            ]
+        ], $this->messages(['a.b' => null, 'a' => ['b' => 'x']], ['a.b' => 'isInteger']));
+
+        // As with Arr::get, a literal dotted key with a null value is ignored
+        $this->assertSame([
+            'a.b' => [
+                'required' => 'Required array key is missing'
+            ]
+        ], $this->messages(['a.b' => null], ['a.b' => 'required|isInteger']));
+
+        $this->assertSame([], $this->messages(['a' => ['b' => null]], ['a.b' => 'required|nullable|isInteger']));
+
+    }
+
     public function testDocumentationExample(): void
     {
 
@@ -497,6 +561,24 @@ class ValidatorTest extends TestCase
         $this->validator->addRule('isString', ValidatorTestDivisibleBy::class);
 
         $this->assertSame([], $this->messages(['a' => 4], ['a' => 'isString']));
+
+    }
+
+    public function testRuleClassesAreSharedSafelyBetweenInstances(): void
+    {
+
+        $first = (new Validator())->addRule('custom', ValidatorTestDivisibleBy::class);
+        $second = (new Validator())->addRule('custom', ValidatorTestStringable::class);
+
+        $this->assertTrue($first->validate(['a' => 4], ['a' => 'custom:2'])->isValid());
+
+        $this->assertSame([
+            'a' => [
+                'custom' => 'Invalid rule: custom'
+            ]
+        ], $second->validate(['a' => 4], ['a' => 'custom:2'])->getMessages());
+
+        $this->assertTrue((new Validator())->validate(['a' => 4], ['a' => 'isInteger'])->isValid());
 
     }
 

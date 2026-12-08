@@ -115,9 +115,11 @@ class Validator
      * Minimum and maximum number of constructor parameters for each rule class,
      * or false if the class is not a valid rule.
      *
+     * Shared by all instances, since a class's constructor cannot change once loaded.
+     *
      * @var array<string, array{int, int}|false>
      */
-    private array $rule_params = [];
+    private static array $rule_params = [];
 
     /**
      * Add a custom validation rule, or replace an existing rule.
@@ -162,11 +164,11 @@ class Validator
     private function getParamRange(string $class): ?array
     {
 
-        if (!array_key_exists($class, $this->rule_params)) {
-            $this->rule_params[$class] = $this->resolveParamRange($class);
+        if (!array_key_exists($class, self::$rule_params)) {
+            self::$rule_params[$class] = $this->resolveParamRange($class);
         }
 
-        return $this->rule_params[$class] ?: null;
+        return self::$rule_params[$class] ?: null;
 
     }
 
@@ -297,31 +299,46 @@ class Validator
             $rule_names = array_column($definitions, 0);
 
             /*
-             * Check if the key exists.
+             * Check if the key exists and get its value.
              * If it is required and does not exist, ignore all other rules for this key.
+             *
+             * The first two conditions resolve keys the same way as Arr::get,
+             * without the cost of dot notation for top-level keys.
              */
 
-            $required = new Required($input, $input_key);
+            if (isset($input[$input_key])) { // Key is set (Arr::get returns this value first)
 
-            if (!$required->isValid()) {
+                $value = $input[$input_key];
 
-                if ($require_all) {
-                    $this->addMessage($input_key, 'required', 'Key does not exist: ' . $input_key);
-                } else if (in_array('required', $rule_names, true)) {
-                    $this->addMessage($input_key, 'required', $required->getMessage());
-                } else {
-                    continue; // Not required and does not exist, no need to validate
+            } else if (!str_contains($input_key, '.') && array_key_exists($input_key, $input)) { // Top-level key = null
+
+                $value = null;
+
+            } else { // Dot notation, or does not exist
+
+                $required = new Required($input, $input_key);
+
+                if (!$required->isValid()) {
+
+                    if ($require_all) {
+                        $this->addMessage($input_key, 'required', 'Key does not exist: ' . $input_key);
+                    } else if (in_array('required', $rule_names, true)) {
+                        $this->addMessage($input_key, 'required', $required->getMessage());
+                    } else {
+                        continue; // Not required and does not exist, no need to validate
+                    }
+
+                    if ($first_error_only) {
+                        return $this;
+                    }
+
+                    continue;
+
                 }
 
-                if ($first_error_only) {
-                    return $this;
-                }
-
-                continue;
+                $value = Arr::get($input, $input_key);
 
             }
-
-            $value = Arr::get($input, $input_key);
 
             /*
              * If nullable and = null, all other rules are negated

@@ -31,7 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Contains` accepts needles as variadic parameters, or as a single array.
 - Rule string lengths are counted in characters for valid UTF-8 strings.
 - `Between` and `LengthBetween` messages use "between X and Y".
-- Improved `Validator` performance by checking `required` and `nullable` once per key and caching rule parameter counts.
+- Improved `Validator` performance by checking `required` and `nullable` once per key, looking up top-level keys directly
+and caching rule parameter counts for all instances.
 - Rule classes no longer redundantly implement `ValidationRuleInterface`, which is implemented by `Rule`.
 
 ### Fixed
