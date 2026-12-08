@@ -12,7 +12,7 @@ class GreaterThanOrEqual extends Rule
 {
 
     private ?float $value;
-    private ?float $compare;
+    private float $compare;
 
     /**
      * @param mixed $value (float)
@@ -22,7 +22,7 @@ class GreaterThanOrEqual extends Rule
     {
 
         $this->value = Value::toFloat($value);
-        $this->compare = Value::toFloat($compare);
+        $this->compare = Value::paramToFloat($compare);
 
         $this->setMessage('The value must be greater than or equal to ' . $this->compare);
 
@@ -33,7 +33,7 @@ class GreaterThanOrEqual extends Rule
      */
     public function isValid(): bool
     {
-        return $this->value !== null && $this->compare !== null && $this->value >= $this->compare;
+        return $this->value !== null && $this->value >= $this->compare;
     }
 
 }

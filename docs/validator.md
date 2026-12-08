@@ -7,11 +7,11 @@ All rules can be used except for [Callback](rules.md#callback).
 
 In addition, the rule `nullable` is available to be used, 
 which allows for an array key's value to optionally be `null`.
-If an array key's value is `null` and the `nullable` rule is not used, all other rules are validated against `null`.
+An array key whose value is `null` is not validated by any other rules.
 
 - Array keys are defined for the rules in dot notation
 - [Rule names](rules.md) are in camel-case with the first letter being lowercase
-- Rules are separated by a pipe (`|`), and whitespace around each rule name is ignored
+- Rules are separated by a pipe (`|`), and must not contain whitespace
 - Rule parameters are added with a colon (`:`) separated by a comma (`,`)
 - Rules can also be defined as an array (see [array rule lists](#array-rule-lists))
 - If an array key does not exist and the `required` rule is not used, no other rules are validated

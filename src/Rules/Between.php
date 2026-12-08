@@ -12,8 +12,8 @@ class Between extends Rule
 {
 
     private ?float $value;
-    private ?float $min;
-    private ?float $max;
+    private float $min;
+    private float $max;
 
     /**
      * @param mixed $value (float)
@@ -24,10 +24,10 @@ class Between extends Rule
     {
 
         $this->value = Value::toFloat($value);
-        $this->min = Value::toFloat($min);
-        $this->max = Value::toFloat($max);
+        $this->min = Value::paramToFloat($min);
+        $this->max = Value::paramToFloat($max);
 
-        $this->setMessage('The value must be between ' . $this->min . ' and ' . $this->max);
+        $this->setMessage('The value must be between ' . $this->min . '-' . $this->max);
 
     }
 
@@ -36,7 +36,7 @@ class Between extends Rule
      */
     public function isValid(): bool
     {
-        return $this->value !== null && $this->min !== null && $this->max !== null
+        return $this->value !== null
             && $this->value >= $this->min && $this->value <= $this->max;
     }
 

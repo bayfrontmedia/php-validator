@@ -115,19 +115,9 @@ class ValidatorTest extends TestCase
     public function testTopLevelNullValue(): void
     {
 
-        $this->assertSame([
-            'a' => [
-                'isString' => 'The value must be a string'
-            ]
-        ], $this->messages(['a' => null], ['a' => 'required|isString'], true));
-
+        $this->assertSame([], $this->messages(['a' => null], ['a' => 'required|isString'], true));
         $this->assertSame([], $this->messages(['a' => null], ['a' => 'required|nullable|isString'], true));
-
-        $this->assertSame([
-            0 => [
-                'isString' => 'The value must be a string'
-            ]
-        ], $this->messages([null], [0 => 'required|isString']));
+        $this->assertSame([], $this->messages([null], [0 => 'required|isString']));
 
     }
 
@@ -285,15 +275,15 @@ class ValidatorTest extends TestCase
 
     }
 
-    public function testNullWithoutNullableIsValidated(): void
+    public function testNullValuesAreNotValidated(): void
     {
+        $this->assertSame([], $this->messages(['name' => null], ['name' => 'required|isString']));
+        $this->assertSame([], $this->messages(['a' => ['b' => null]], ['a.b' => 'isInteger']));
+    }
 
-        $this->assertSame([
-            'name' => [
-                'isString' => 'The value must be a string'
-            ]
-        ], $this->messages(['name' => null], ['name' => 'required|isString']));
-
+    public function testRequiredWithParametersIsNotRequired(): void
+    {
+        $this->assertSame([], $this->messages([], ['a' => 'required:x|isString']));
     }
 
     /*
@@ -364,14 +354,17 @@ class ValidatorTest extends TestCase
 
     }
 
-    public function testRuleWhitespaceIsTrimmed(): void
+    public function testRuleNamesAreNotTrimmed(): void
     {
 
         $this->assertSame([
             'a' => [
-                'email' => 'The value must be an email address'
+                ' isString ' => 'Invalid rule:  isString ',
+                ' email' => 'Invalid rule:  email'
             ]
-        ], $this->messages(['a' => 'abc'], ['a' => ' required | isString | email ']));
+        ], $this->messages(['a' => 'abc'], ['a' => 'required| isString | email']));
+
+        $this->assertSame([], $this->messages([], ['a' => ' required']));
 
     }
 
@@ -453,11 +446,19 @@ class ValidatorTest extends TestCase
         $this->assertSame([], $this->messages(['a' => 'https://example.com'], ['a' => 'url:http,https']));
         $this->assertSame([], $this->messages(['a' => 'ftp://example.com'], ['a' => 'url']));
 
+        $this->assertSame([], $this->messages(['a' => 'HTTPS://example.com'], ['a' => ['url' => [['http', 'https']]]]));
+
         $this->assertSame([
             'a' => [
                 'url' => 'The value must be a URL'
             ]
         ], $this->messages(['a' => 'javascript://comment%0Aalert(1)'], ['a' => 'url:http,https']));
+
+        $this->assertSame([
+            'a' => [
+                'url' => 'The value must be a URL'
+            ]
+        ], $this->messages(['a' => 'https://example.com'], ['a' => ['url' => [new stdClass()]]]));
 
     }
 

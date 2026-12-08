@@ -8,8 +8,6 @@ when the value is not a scalar, `null` or a `Stringable` object (such as an arra
 Rules which check a number (such as `Between` or `GreaterThan`) are not valid
 when the value is not a scalar or `null`.
 
-String lengths are counted in characters for valid UTF-8 strings, otherwise in bytes.
-
 ## Available rules
 
 - [Alpha](#alpha)
@@ -82,7 +80,6 @@ Checks if string only contains alphanumeric characters.
 **Description:**
 
 Checks if value is between given min and max values (inclusive).
-Values which are not scalar (such as arrays and objects) are not valid.
 
 **Parameters:**
 
@@ -134,7 +131,7 @@ When used with the [Validator class](validator.md), needles are separated by a c
 **Parameters:**
 
 - `$value` (string)
-- `...$needles` (string|array): One or more needles, or a single array of needles
+- `$needles` (array)
 
 <hr />
 
@@ -202,13 +199,12 @@ Checks if string ends with a given needle.
 
 Checks if values are equal.
 
-If both values are numeric, they are compared as numbers.
-Otherwise, they are compared as case-sensitive strings.
+Values are converted to numbers the same as `floatval()`, so a string such as `abc` is compared as `0`.
 
 **Parameters:**
 
-- `$value` (float|string)
-- `$compare` (float|string)
+- `$value` (float)
+- `$compare` (float)
 
 <hr />
 
@@ -561,14 +557,13 @@ Checks if string begins with a given needle.
 
 Checks if string validates as a URL.
 
-Any URL scheme is allowed by default, including schemes such as `javascript`.
-To only allow specific schemes (case-insensitive), pass them as additional parameters,
-such as `new Url($value, 'http', 'https')`, or `url:http,https` when used with the [Validator class](validator.md).
+Any URL scheme is allowed, including schemes such as `javascript`.
+When used with the [Validator class](validator.md), allowed schemes (case-insensitive) can optionally be defined,
+such as `url:http,https`.
 
 **Parameters:**
 
 - `$value` (string)
-- `...$schemes` (string|array): Optional allowed schemes, or a single array of allowed schemes
 
 <hr />
 
@@ -576,7 +571,7 @@ such as `new Url($value, 'http', 'https')`, or `url:http,https` when used with t
 
 **Description:**
 
-Checks if string is a valid UUID (case-insensitive).
+Checks if string is a valid lowercase UUID.
 
 **Parameters:**
 
@@ -588,7 +583,7 @@ Checks if string is a valid UUID (case-insensitive).
 
 **Description:**
 
-Checks if string is a valid UUIDv4 (case-insensitive).
+Checks if string is a valid lowercase UUIDv4.
 
 **Parameters:**
 

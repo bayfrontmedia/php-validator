@@ -28,17 +28,17 @@ class IsJson extends Rule
      */
     public function isValid(): bool
     {
-        if (!is_string($this->value)) {
-            return false;
+
+        if (is_string($this->value)) {
+
+            if (null !== json_decode($this->value)) {
+                return (json_last_error() == JSON_ERROR_NONE);
+            }
+
         }
 
-        if (function_exists('json_validate')) { // PHP 8.3+
-            return json_validate($this->value);
-        }
+        return false;
 
-        json_decode($this->value);
-
-        return json_last_error() === JSON_ERROR_NONE;
     }
 
 }

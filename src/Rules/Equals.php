@@ -7,25 +7,22 @@ use Bayfront\Validator\Support\Value;
 
 /**
  * Checks if values are equal.
- *
- * Numeric values are compared as numbers.
- * Other values are compared as case-sensitive strings.
  */
 class Equals extends Rule
 {
 
-    private mixed $value;
-    private mixed $compare;
+    private ?float $value;
+    private float $compare;
 
     /**
-     * @param mixed $value (float|string)
-     * @param mixed $compare (float|string)
+     * @param mixed $value (float)
+     * @param mixed $compare (float)
      */
     public function __construct(mixed $value, mixed $compare)
     {
 
-        $this->value = $value;
-        $this->compare = $compare;
+        $this->value = Value::toFloat($value);
+        $this->compare = Value::paramToFloat($compare);
 
         $this->setMessage('The values do not equal');
 
@@ -36,13 +33,7 @@ class Equals extends Rule
      */
     public function isValid(): bool
     {
-        if (is_numeric($this->value) && is_numeric($this->compare)) {
-            return floatval($this->value) == floatval($this->compare);
-        }
-
-        $value = Value::toString($this->value);
-
-        return $value !== null && $value === Value::toString($this->compare);
+        return $this->value !== null && $this->value == $this->compare;
     }
 
 }

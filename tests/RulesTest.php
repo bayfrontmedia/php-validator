@@ -44,6 +44,7 @@ use Bayfront\Validator\Rules\Url;
 use Bayfront\Validator\Rules\Uuid;
 use Bayfront\Validator\Rules\Uuidv4;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
 use stdClass;
 
 class RulesTest extends TestCase
@@ -80,7 +81,7 @@ class RulesTest extends TestCase
 
             'contains single' => [new Contains('abc', 'b'), true],
             'contains array' => [new Contains('abc', ['a', 'c']), true],
-            'contains variadic' => [new Contains('abc', 'a', 'c'), true],
+            'contains extra arguments ignored' => [(new ReflectionClass(Contains::class))->newInstanceArgs(['abc', 'a', 'z']), true],
             'contains missing' => [new Contains('abc', ['a', 'd']), false],
             'contains array value' => [new Contains(['abc'], 'a'), false],
             'contains array needle' => [new Contains('abc', [['a']]), false],
@@ -103,11 +104,11 @@ class RulesTest extends TestCase
             'endsWith array needle' => [new EndsWith('abc', ['c']), false],
 
             'equals numbers' => [new Equals(5, '5.0'), true],
-            'equals strings' => [new Equals('foo', 'foo'), true],
-            'equals different strings' => [new Equals('bar', 'foo'), false],
-            'equals numeric and string' => [new Equals('0', 'foo'), false],
+            'equals not equal' => [new Equals(5, 6), false],
+            'equals non-numeric compared as numbers' => [new Equals('bar', 'foo'), true],
             'equals boolean' => [new Equals(true, '1'), true],
             'equals array' => [new Equals([], ''), false],
+            'equals array parameter' => [new Equals(1, [1]), true],
 
             'greaterThan' => [new GreaterThan(5, 4), true],
             'greaterThan equal' => [new GreaterThan(5, 5), false],
@@ -138,7 +139,8 @@ class RulesTest extends TestCase
             'isInteger false' => [new IsInteger('1'), false],
 
             'isJson object' => [new IsJson('{"a":1}'), true],
-            'isJson null' => [new IsJson('null'), true],
+            'isJson null' => [new IsJson('null'), false],
+            'isJson zero' => [new IsJson('0'), true],
             'isJson invalid' => [new IsJson('{a:1}'), false],
             'isJson empty' => [new IsJson(''), false],
             'isJson array' => [new IsJson([]), false],
@@ -151,9 +153,9 @@ class RulesTest extends TestCase
             'isString false' => [new IsString(1), false],
 
             'lengthBetween' => [new LengthBetween('abc', 1, 3), true],
-            'lengthBetween multibyte' => [new LengthBetween('ééé', 3, 3), true],
+            'lengthBetween bytes' => [new LengthBetween('ééé', 6, 6), true],
             'lengthBetween false' => [new LengthBetween('abcd', 1, 3), false],
-            'lengthEquals' => [new LengthEquals('ééé', 3), true],
+            'lengthEquals bytes' => [new LengthEquals('ééé', 6), true],
             'lengthEquals invalid UTF-8' => [new LengthEquals("\xff\xfe", 2), true],
             'lengthEquals false' => [new LengthEquals('ab', 3), false],
             'lengthGreaterThan' => [new LengthGreaterThan('abc', 2), true],
@@ -169,7 +171,8 @@ class RulesTest extends TestCase
             'matches' => [new Matches('a', 'a'), true],
             'matches types' => [new Matches(5, '5'), false],
 
-            'maxLength' => [new MaxLength('ééé', 3), true],
+            'maxLength' => [new MaxLength('abc', 3), true],
+            'maxLength bytes' => [new MaxLength('ééé', 3), false],
             'maxLength false' => [new MaxLength('abcd', 3), false],
             'minLength' => [new MinLength('abc', 3), true],
             'minLength false' => [new MinLength('ab', 3), false],
@@ -189,17 +192,15 @@ class RulesTest extends TestCase
             'url' => [new Url('https://example.com'), true],
             'url invalid' => [new Url('example'), false],
             'url any scheme' => [new Url('javascript://comment%0Aalert(1)'), true],
-            'url scheme' => [new Url('HTTPS://example.com', 'http', 'https'), true],
-            'url scheme array' => [new Url('https://example.com', ['HTTP', 'HTTPS']), true],
-            'url scheme not allowed' => [new Url('javascript://comment%0Aalert(1)', 'http', 'https'), false],
+            'url extra arguments ignored' => [(new ReflectionClass(Url::class))->newInstanceArgs(['javascript://comment%0Aalert(1)', 'http']), true],
             'url array' => [new Url(['https://example.com']), false],
 
             'uuid' => [new Uuid($uuid), true],
-            'uuid uppercase' => [new Uuid(strtoupper($uuid)), true],
+            'uuid uppercase' => [new Uuid(strtoupper($uuid)), false],
             'uuid newline' => [new Uuid($uuid . "\n"), false],
             'uuid invalid' => [new Uuid('abc'), false],
             'uuidv4' => [new Uuidv4($uuidv4), true],
-            'uuidv4 uppercase' => [new Uuidv4(strtoupper($uuidv4)), true],
+            'uuidv4 uppercase' => [new Uuidv4(strtoupper($uuidv4)), false],
             'uuidv4 newline' => [new Uuidv4($uuidv4 . "\n"), false],
             'uuidv4 v1' => [new Uuidv4($uuid), false]
 
@@ -218,9 +219,10 @@ class RulesTest extends TestCase
     public function testMessages(): void
     {
 
-        $this->assertSame('The value must be between 1 and 10', (new Between(5, 1, 10))->getMessage());
-        $this->assertSame('The value must be between -5 and -1', (new Between(5, -5, -1))->getMessage());
-        $this->assertSame('The value must have a length between 1 and 10', (new LengthBetween('a', 1, 10))->getMessage());
+        $this->assertSame('The value must be between 1-10', (new Between(5, 1, 10))->getMessage());
+        $this->assertSame('The value must have a length between 1-10', (new LengthBetween('a', 1, 10))->getMessage());
+        $this->assertSame('The value must be greater than 1', (new GreaterThan(5, [1]))->getMessage());
+        $this->assertSame('The value must start with: Array', (new StartsWith('a', ['a']))->getMessage());
         $this->assertSame('The value must be of date type: Y-m-d H:i:s', (new Date('a'))->getMessage());
 
     }

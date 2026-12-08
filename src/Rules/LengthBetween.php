@@ -7,7 +7,6 @@ use Bayfront\Validator\Support\Value;
 
 /**
  * Checks if string length is between min and max length.
- * Length is counted in characters for valid UTF-8 strings, otherwise in bytes.
  */
 class LengthBetween extends Rule
 {
@@ -25,10 +24,10 @@ class LengthBetween extends Rule
     {
 
         $this->value = Value::toString($value);
-        $this->min = Value::toInt($min);
-        $this->max = Value::toInt($max);
+        $this->min = Value::paramToInt($min);
+        $this->max = Value::paramToInt($max);
 
-        $this->setMessage('The value must have a length between ' . $this->min . ' and ' . $this->max);
+        $this->setMessage('The value must have a length between ' . $this->min . '-' . $this->max);
 
     }
 
@@ -41,7 +40,7 @@ class LengthBetween extends Rule
             return false;
         }
 
-        $length = Value::length($this->value);
+        $length = strlen($this->value);
 
         return $length >= $this->min && $length <= $this->max;
     }

@@ -24,7 +24,7 @@ class Date extends Rule
     {
 
         $this->value = Value::toString($value);
-        $this->format = Value::toString($format);
+        $this->format = Value::paramToString($format);
 
         $this->setMessage('The value must be of date type: ' . $this->format);
 

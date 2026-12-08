@@ -22,7 +22,7 @@ class StartsWith extends Rule
     {
 
         $this->value = Value::toString($value);
-        $this->needle = Value::toString($needle);
+        $this->needle = Value::paramToString($needle);
 
         $this->setMessage('The value must start with: ' . $this->needle);
 

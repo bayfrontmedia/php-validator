@@ -59,45 +59,74 @@ final class Value
     }
 
     /**
-     * Convert a value to an integer, if it can be converted
-     * without a warning or error.
+     * Convert a rule parameter to a string, the same as strval()
+     * without the warning for arrays ("Array").
      *
-     * Scalars and NULL are converted as intval() would.
-     * Any other value (array, object, resource) returns 0.
+     * Objects which are not Stringable return NULL.
      *
-     * @param mixed $value
-     * @return int
+     * @param mixed $param
+     * @return string|null
      */
-    public static function toInt(mixed $value): int
+    public static function paramToString(mixed $param): ?string
     {
 
-        if (is_scalar($value) || $value === null) {
-            return intval($value);
+        if (is_array($param)) {
+            return 'Array';
         }
 
-        return 0;
+        return self::toString($param);
 
     }
 
     /**
-     * Get the length of a string in characters.
+     * Convert a rule parameter to a float, the same as floatval()
+     * without the warning for objects.
      *
-     * Valid UTF-8 strings are counted by character.
-     * Other strings are counted by byte.
-     *
-     * @param string $value
-     * @return int
+     * @param mixed $param
+     * @return float
      */
-    public static function length(string $value): int
+    public static function paramToFloat(mixed $param): float
     {
 
-        $length = preg_match_all('/./su', $value);
-
-        if ($length === false) { // Invalid UTF-8
-            return strlen($value);
+        if (is_array($param)) {
+            return $param === [] ? 0.0 : 1.0;
         }
 
-        return $length;
+        if (is_object($param)) {
+            return 1.0;
+        }
+
+        if (is_scalar($param) || $param === null || is_resource($param)) {
+            return floatval($param);
+        }
+
+        return 0.0; // Closed resource
+
+    }
+
+    /**
+     * Convert a rule parameter to an integer, the same as intval()
+     * without the warning for objects.
+     *
+     * @param mixed $param
+     * @return int
+     */
+    public static function paramToInt(mixed $param): int
+    {
+
+        if (is_array($param)) {
+            return $param === [] ? 0 : 1;
+        }
+
+        if (is_object($param)) {
+            return 1;
+        }
+
+        if (is_scalar($param) || $param === null || is_resource($param)) {
+            return intval($param);
+        }
+
+        return 0; // Closed resource
 
     }
 

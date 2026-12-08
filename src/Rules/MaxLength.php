@@ -7,7 +7,6 @@ use Bayfront\Validator\Support\Value;
 
 /**
  * Checks if string length is less than or equal to a given length.
- * Length is counted in characters for valid UTF-8 strings, otherwise in bytes.
  */
 class MaxLength extends Rule
 {
@@ -23,7 +22,7 @@ class MaxLength extends Rule
     {
 
         $this->value = Value::toString($value);
-        $this->length = Value::toInt($length);
+        $this->length = Value::paramToInt($length);
 
         $this->setMessage('The value must have a maximum length of ' . $this->length);
 
@@ -34,7 +33,7 @@ class MaxLength extends Rule
      */
     public function isValid(): bool
     {
-        return $this->value !== null && Value::length($this->value) <= $this->length;
+        return $this->value !== null && strlen($this->value) <= $this->length;
     }
 
 }

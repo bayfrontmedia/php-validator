@@ -6,7 +6,7 @@ use Bayfront\Validator\Abstracts\Rule;
 use Bayfront\Validator\Support\Value;
 
 /**
- * Checks if string is a valid UUIDv4 (case-insensitive).
+ * Checks if string is a valid UUIDv4.
  */
 class Uuidv4 extends Rule
 {
@@ -29,7 +29,7 @@ class Uuidv4 extends Rule
      */
     public function isValid(): bool
     {
-        return $this->value !== null && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di', $this->value) === 1;
+        return $this->value !== null && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D', $this->value) === 1;
     }
 
 }

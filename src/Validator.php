@@ -7,7 +7,6 @@ use Bayfront\Validator\Interfaces\ValidationRuleInterface;
 use Bayfront\Validator\Rules\Alpha;
 use Bayfront\Validator\Rules\AlphaNumeric;
 use Bayfront\Validator\Rules\Between;
-use Bayfront\Validator\Rules\Contains;
 use Bayfront\Validator\Rules\Date;
 use Bayfront\Validator\Rules\Different;
 use Bayfront\Validator\Rules\Email;
@@ -40,9 +39,10 @@ use Bayfront\Validator\Rules\MinLength;
 use Bayfront\Validator\Rules\Numeric;
 use Bayfront\Validator\Rules\Required;
 use Bayfront\Validator\Rules\StartsWith;
-use Bayfront\Validator\Rules\Url;
 use Bayfront\Validator\Rules\Uuid;
 use Bayfront\Validator\Rules\Uuidv4;
+use Bayfront\Validator\Support\Rules\ContainsNeedles;
+use Bayfront\Validator\Support\Rules\UrlSchemes;
 use ReflectionClass;
 use Stringable;
 use TypeError;
@@ -73,7 +73,7 @@ class Validator
         'alpha' => Alpha::class,
         'alphaNumeric' => AlphaNumeric::class,
         'between' => Between::class,
-        'contains' => Contains::class,
+        'contains' => ContainsNeedles::class,
         'date' => Date::class,
         'different' => Different::class,
         'email' => Email::class,
@@ -106,7 +106,7 @@ class Validator
         'numeric' => Numeric::class,
         'required' => Required::class,
         'startsWith' => StartsWith::class,
-        'url' => Url::class,
+        'url' => UrlSchemes::class,
         'uuid' => Uuid::class,
         'uuidv4' => Uuidv4::class
     ];
@@ -220,7 +220,7 @@ class Validator
         foreach ($rule_list as $key => $definition) {
 
             if (is_string($key)) { // Rule name => parameters
-                $definitions[] = [trim($key), is_array($definition) ? array_values($definition) : [$definition]];
+                $definitions[] = [$key, is_array($definition) ? array_values($definition) : [$definition]];
             } else {
                 $definitions[] = $this->parseDefinition($definition);
             }
@@ -242,7 +242,7 @@ class Validator
 
         $definition = explode(':', $this->stringify($definition), 2);
 
-        return [trim($definition[0]), isset($definition[1]) ? explode(',', $definition[1]) : []];
+        return [$definition[0], isset($definition[1]) ? explode(',', $definition[1]) : []];
 
     }
 
@@ -296,7 +296,7 @@ class Validator
 
             $definitions = $this->parseRules($rule_list);
 
-            $rule_names = array_column($definitions, 0);
+            $is_required = in_array(['required', []], $definitions, true); // Without parameters
 
             /*
              * Check if the key exists and get its value.
@@ -322,7 +322,7 @@ class Validator
 
                     if ($require_all) {
                         $this->addMessage($input_key, 'required', 'Key does not exist: ' . $input_key);
-                    } else if (in_array('required', $rule_names, true)) {
+                    } else if ($is_required) {
                         $this->addMessage($input_key, 'required', $required->getMessage());
                     } else {
                         continue; // Not required and does not exist, no need to validate
@@ -341,10 +341,11 @@ class Validator
             }
 
             /*
-             * If nullable and = null, all other rules are negated
+             * A null value is not validated by any other rules,
+             * whether the nullable rule is used or not.
              */
 
-            if ($value === null && in_array('nullable', $rule_names, true)) {
+            if ($value === null) {
                 continue;
             }
 
