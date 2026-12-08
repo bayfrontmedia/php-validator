@@ -3,6 +3,13 @@
 For more information on how to use these rules,
 see [rule interface](rule-interface.md) or [validator](validator.md).
 
+Rules which check a string (such as `Alpha`, `Email` or `MaxLength`) are not valid
+when the value is not a scalar, `null` or a `Stringable` object (such as an array).
+Rules which check a number (such as `Between` or `GreaterThan`) are not valid
+when the value is not a scalar or `null`.
+
+String lengths are counted in characters for valid UTF-8 strings, otherwise in bytes.
+
 ## Available rules
 
 - [Alpha](#alpha)
@@ -74,7 +81,8 @@ Checks if string only contains alphanumeric characters.
 
 **Description:**
 
-Checks if value is between given min and max values.
+Checks if value is between given min and max values (inclusive).
+Values which are not scalar (such as arrays and objects) are not valid.
 
 **Parameters:**
 
@@ -121,12 +129,12 @@ if ($callback->isValid()) {
 
 Checks if string value contains case-sensitive needle(s).
 
-> NOTE: This rule is not supported by the [Validator class](validator.md).
+When used with the [Validator class](validator.md), needles are separated by a comma, such as `contains:a,b`.
 
 **Parameters:**
 
 - `$value` (string)
-- `$needles` (array)
+- `...$needles` (string|array): One or more needles, or a single array of needles
 
 <hr />
 
@@ -151,6 +159,10 @@ See: https://www.php.net/manual/en/datetime.format.php
 
 Checks if values are different.
 Strings are compared as case-sensitive.
+
+Values are compared strictly, including their type.
+When used with the [Validator class](validator.md), parameters defined in a rule string are always strings.
+Use an [array rule list](validator.md#array-rule-lists) to compare against another type, such as `['different' => [5]]`.
 
 **Parameters:**
 
@@ -190,10 +202,13 @@ Checks if string ends with a given needle.
 
 Checks if values are equal.
 
+If both values are numeric, they are compared as numbers.
+Otherwise, they are compared as case-sensitive strings.
+
 **Parameters:**
 
-- `$value` (float)
-- `$compare` (float)
+- `$value` (float|string)
+- `$compare` (float|string)
 
 <hr />
 
@@ -465,6 +480,10 @@ Checks if value is less than or equal to a given number.
 Values match.
 Strings are compared as case-sensitive.
 
+Values are compared strictly, including their type.
+When used with the [Validator class](validator.md), parameters defined in a rule string are always strings.
+Use an [array rule list](validator.md#array-rule-lists) to compare against another type, such as `['matches' => [5]]`.
+
 **Parameters:**
 
 - `$value` (mixed)
@@ -476,7 +495,7 @@ Strings are compared as case-sensitive.
 
 **Description:**
 
-Checks if string length is greater than or equal to a given length.
+Checks if string length is less than or equal to a given length.
 
 **Parameters:**
 
@@ -489,7 +508,7 @@ Checks if string length is greater than or equal to a given length.
 
 **Description:**
 
-Checks if string length is less than or equal to a given length.
+Checks if string length is greater than or equal to a given length.
 
 **Parameters:**
 
@@ -542,9 +561,14 @@ Checks if string begins with a given needle.
 
 Checks if string validates as a URL.
 
+Any URL scheme is allowed by default, including schemes such as `javascript`.
+To only allow specific schemes (case-insensitive), pass them as additional parameters,
+such as `new Url($value, 'http', 'https')`, or `url:http,https` when used with the [Validator class](validator.md).
+
 **Parameters:**
 
 - `$value` (string)
+- `...$schemes` (string|array): Optional allowed schemes, or a single array of allowed schemes
 
 <hr />
 
@@ -552,7 +576,7 @@ Checks if string validates as a URL.
 
 **Description:**
 
-Checks if string is a valid UUID.
+Checks if string is a valid UUID (case-insensitive).
 
 **Parameters:**
 
@@ -564,7 +588,7 @@ Checks if string is a valid UUID.
 
 **Description:**
 
-Checks if string is a valid UUIDv4.
+Checks if string is a valid UUIDv4 (case-insensitive).
 
 **Parameters:**
 

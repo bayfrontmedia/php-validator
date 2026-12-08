@@ -2,18 +2,19 @@
 
 Validate an array using multiple [rules](rules.md).
 
-All rules can be used except for:
-
-- [Callback](rules.md#callback)
-- [Contains](rules.md#contains)
+All rules can be used except for [Callback](rules.md#callback).
+[Custom rules](#addrule) can also be added.
 
 In addition, the rule `nullable` is available to be used, 
 which allows for an array key's value to optionally be `null`.
+If an array key's value is `null` and the `nullable` rule is not used, all other rules are validated against `null`.
 
 - Array keys are defined for the rules in dot notation
 - [Rule names](rules.md) are in camel-case with the first letter being lowercase
-- Rules are separated by a pipe (`|`)
+- Rules are separated by a pipe (`|`), and whitespace around each rule name is ignored
 - Rule parameters are added with a colon (`:`) separated by a comma (`,`)
+- Rules can also be defined as an array (see [array rule lists](#array-rule-lists))
+- If an array key does not exist and the `required` rule is not used, no other rules are validated
 
 **Example:**
 
@@ -70,10 +71,29 @@ if (!$validator->isValid()) {
 }
 ```
 
+## Array rule lists
+
+Instead of a string, the rules for an array key can be defined as an array.
+Each item can be either a rule string (such as `'between:1,10'`),
+or a rule name as the key with its parameters as the value.
+
+Parameters defined this way are passed to the rule as-is,
+so they may contain commas, pipes and colons, and are not converted to strings.
+
+```php
+$rules = [
+    'code' => ['required', 'isString', 'startsWith' => ['a,b']],
+    'quantity' => ['isInteger', 'between' => [1, 10]],
+    'confirm' => ['matches' => [5]] // Compared to the integer 5, not the string "5"
+];
+```
+
 Available methods:
 
 - [validate](#validate)
 - [isValid](#isvalid)
+- [addRule](#addrule)
+- [reset](#reset)
 - [setKeyMessages](#setkeymessages)
 - [setRuleMessages](#setrulemessages)
 - [getMessages](#getmessages)
@@ -84,10 +104,13 @@ Available methods:
 
 Validate input against a set of rules.
 
+Validation results are added to those of any previous validation using the same instance.
+Use [reset](#reset) to clear them.
+
 **Parameters:**
 
 - `$input` (array)
-- `$rules` (array): Rules in dot notation
+- `$rules` (array): Key = array key in dot notation, value = rules separated by a pipe, or an [array of rules](#array-rule-lists)
 - `$require_all = false` (bool): Require all rule keys to exist on the array?
 - `$first_error_only = false` (bool): Stop validation and return first error only
 
@@ -110,6 +133,93 @@ Is validation valid?
 **Returns:**
 
 - (bool)
+
+<hr />
+
+### addRule
+
+**Description:**
+
+Add a custom validation rule, or replace an existing rule.
+
+The class must implement `Bayfront\Validator\Interfaces\ValidationRuleInterface`,
+and its constructor receives the value being validated, followed by any parameters defined in the rule.
+Optional and variadic constructor parameters are supported.
+
+If the class does not exist or does not implement `ValidationRuleInterface`,
+using the rule results in an `Invalid rule` validation message.
+If the number or type of parameters is not accepted by the constructor,
+using the rule results in an `Invalid rule parameters` validation message.
+
+The `required` and `nullable` rules are handled by the validator and cannot be replaced.
+
+**Parameters:**
+
+- `$name` (string): Rule name, which must not contain `|`, `:` or `,`
+- `$class` (string): Fully qualified class name
+
+**Returns:**
+
+- `Bayfront\Validator\Validator`
+
+**Example:**
+
+```php
+use Bayfront\Validator\Abstracts\Rule;
+use Bayfront\Validator\Validator;
+
+class DivisibleBy extends Rule
+{
+
+    private int $value;
+    private int $divisor;
+
+    public function __construct(int $value, int $divisor = 2)
+    {
+        $this->value = $value;
+        $this->divisor = $divisor;
+        $this->setMessage('The value must be divisible by ' . $divisor);
+    }
+
+    public function isValid(): bool
+    {
+        return $this->value % $this->divisor === 0;
+    }
+
+}
+
+$validator = new Validator();
+
+$validator->addRule('divisibleBy', DivisibleBy::class);
+
+$validator->validate(['quantity' => 10], [
+    'quantity' => 'required|divisibleBy:5'
+]);
+```
+
+<hr />
+
+### reset
+
+**Description:**
+
+Reset the validation result and messages from any previous validation.
+
+Messages defined using [setKeyMessages](#setkeymessages) and [setRuleMessages](#setrulemessages) are kept.
+
+**Parameters:**
+
+- None
+
+**Returns:**
+
+- `Bayfront\Validator\Validator`
+
+**Example:**
+
+```php
+$validator->reset()->validate($input, $rules);
+```
 
 <hr />
 

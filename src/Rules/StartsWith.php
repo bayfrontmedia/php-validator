@@ -3,16 +3,16 @@
 namespace Bayfront\Validator\Rules;
 
 use Bayfront\Validator\Abstracts\Rule;
-use Bayfront\Validator\Interfaces\ValidationRuleInterface;
+use Bayfront\Validator\Support\Value;
 
 /**
  * Checks if string begins with a given needle.
  */
-class StartsWith extends Rule implements ValidationRuleInterface
+class StartsWith extends Rule
 {
 
-    private string $value;
-    private string $needle;
+    private ?string $value;
+    private ?string $needle;
 
     /**
      * @param mixed $value (string)
@@ -21,8 +21,8 @@ class StartsWith extends Rule implements ValidationRuleInterface
     public function __construct(mixed $value, mixed $needle)
     {
 
-        $this->value = strval($value);
-        $this->needle = strval($needle);
+        $this->value = Value::toString($value);
+        $this->needle = Value::toString($needle);
 
         $this->setMessage('The value must start with: ' . $this->needle);
 
@@ -33,7 +33,7 @@ class StartsWith extends Rule implements ValidationRuleInterface
      */
     public function isValid(): bool
     {
-        return str_starts_with($this->value, $this->needle);
+        return $this->value !== null && $this->needle !== null && str_starts_with($this->value, $this->needle);
     }
 
 }

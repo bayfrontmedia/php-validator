@@ -3,12 +3,11 @@
 namespace Bayfront\Validator\Rules;
 
 use Bayfront\Validator\Abstracts\Rule;
-use Bayfront\Validator\Interfaces\ValidationRuleInterface;
 
 /**
  * Value is an integer.
  */
-class IsInteger extends Rule implements ValidationRuleInterface
+class IsInteger extends Rule
 {
 
     private mixed $value;

@@ -3,16 +3,16 @@
 namespace Bayfront\Validator\Rules;
 
 use Bayfront\Validator\Abstracts\Rule;
-use Bayfront\Validator\Interfaces\ValidationRuleInterface;
+use Bayfront\Validator\Support\Value;
 
 /**
  * Checks if string ends with a given needle.
  */
-class EndsWith extends Rule implements ValidationRuleInterface
+class EndsWith extends Rule
 {
 
-    private string $value;
-    private string $needle;
+    private ?string $value;
+    private ?string $needle;
 
     /**
      * @param mixed $value (string)
@@ -21,8 +21,8 @@ class EndsWith extends Rule implements ValidationRuleInterface
     public function __construct(mixed $value, mixed $needle)
     {
 
-        $this->value = strval($value);
-        $this->needle = strval($needle);
+        $this->value = Value::toString($value);
+        $this->needle = Value::toString($needle);
 
         $this->setMessage('The value must end with: ' . $this->needle);
 
@@ -33,7 +33,7 @@ class EndsWith extends Rule implements ValidationRuleInterface
      */
     public function isValid(): bool
     {
-        return str_ends_with($this->value, $this->needle);
+        return $this->value !== null && $this->needle !== null && str_ends_with($this->value, $this->needle);
     }
 
 }

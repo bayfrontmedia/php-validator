@@ -3,17 +3,17 @@
 namespace Bayfront\Validator\Rules;
 
 use Bayfront\Validator\Abstracts\Rule;
-use Bayfront\Validator\Interfaces\ValidationRuleInterface;
+use Bayfront\Validator\Support\Value;
 
 /**
  * Checks if value is between given min and max values.
  */
-class Between extends Rule implements ValidationRuleInterface
+class Between extends Rule
 {
 
-    private float $value;
-    private float $min;
-    private float $max;
+    private ?float $value;
+    private ?float $min;
+    private ?float $max;
 
     /**
      * @param mixed $value (float)
@@ -23,11 +23,11 @@ class Between extends Rule implements ValidationRuleInterface
     public function __construct(mixed $value, mixed $min, mixed $max)
     {
 
-        $this->value = floatval($value);
-        $this->min = floatval($min);
-        $this->max = floatval($max);
+        $this->value = Value::toFloat($value);
+        $this->min = Value::toFloat($min);
+        $this->max = Value::toFloat($max);
 
-        $this->setMessage('The value must be between ' . $this->min . '-' . $this->max);
+        $this->setMessage('The value must be between ' . $this->min . ' and ' . $this->max);
 
     }
 
@@ -36,7 +36,8 @@ class Between extends Rule implements ValidationRuleInterface
      */
     public function isValid(): bool
     {
-        return $this->value >= $this->min && $this->value <= $this->max;
+        return $this->value !== null && $this->min !== null && $this->max !== null
+            && $this->value >= $this->min && $this->value <= $this->max;
     }
 
 }

@@ -44,7 +44,7 @@ Set validation error message.
 
 **Returns:**
 
-- `Bayfront\Validator\Abstracts\Rule`
+- `Bayfront\Validator\Interfaces\ValidationRuleInterface`
 
 <hr />
 

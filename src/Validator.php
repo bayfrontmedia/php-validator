@@ -1,4 +1,4 @@
-<?php
+<?php /** @noinspection PhpPluralMixedCanBeReplacedWithArrayInspection */
 
 namespace Bayfront\Validator;
 
@@ -7,6 +7,7 @@ use Bayfront\Validator\Interfaces\ValidationRuleInterface;
 use Bayfront\Validator\Rules\Alpha;
 use Bayfront\Validator\Rules\AlphaNumeric;
 use Bayfront\Validator\Rules\Between;
+use Bayfront\Validator\Rules\Contains;
 use Bayfront\Validator\Rules\Date;
 use Bayfront\Validator\Rules\Different;
 use Bayfront\Validator\Rules\Email;
@@ -43,6 +44,8 @@ use Bayfront\Validator\Rules\Url;
 use Bayfront\Validator\Rules\Uuid;
 use Bayfront\Validator\Rules\Uuidv4;
 use ReflectionClass;
+use Stringable;
+use TypeError;
 
 class Validator
 {
@@ -57,19 +60,20 @@ class Validator
     /**
      * Validation messages.
      *
-     * @var array
+     * @var array<string, array<string, string>>
      */
     private array $messages = [];
 
     /**
      * Available validation rules.
      *
-     * @var array
+     * @var array<string, string> (Key = rule name, value = class name)
      */
     private array $rules = [
         'alpha' => Alpha::class,
         'alphaNumeric' => AlphaNumeric::class,
         'between' => Between::class,
+        'contains' => Contains::class,
         'date' => Date::class,
         'different' => Different::class,
         'email' => Email::class,
@@ -108,22 +112,175 @@ class Validator
     ];
 
     /**
-     * Checks if array key exists including null value.
+     * Minimum and maximum number of constructor parameters for each rule class,
+     * or false if the class is not a valid rule.
      *
-     * @param array $array
-     * @param string $key (In dot notation)
-     * @return bool
+     * @var array<string, array{int, int}|false>
      */
-    private function keyDoesNotExist(array $array, string $key): bool
+    private array $rule_params = [];
+
+    /**
+     * Add a custom validation rule, or replace an existing rule.
+     *
+     * The class must implement ValidationRuleInterface. Its constructor receives
+     * the value being validated, followed by any parameters defined in the rule.
+     * If the class does not exist or does not implement ValidationRuleInterface,
+     * using the rule will result in an "Invalid rule" validation message.
+     *
+     * The `required` and `nullable` rules are handled by the validator and cannot be replaced.
+     *
+     * @param string $name (Rule name, which must not contain `|`, `:` or `,`)
+     * @param string $class (Fully qualified class name)
+     * @return $this
+     */
+    public function addRule(string $name, string $class): Validator
     {
-        return Arr::get($array, $key) === null && Arr::get($array, $key, []) === [];
+        $this->rules[$name] = $class;
+        return $this;
+    }
+
+    /**
+     * Reset the validation result and messages from any previous validation.
+     *
+     * Messages defined using setKeyMessages and setRuleMessages are kept.
+     *
+     * @return $this
+     */
+    public function reset(): Validator
+    {
+        $this->is_valid = true;
+        $this->messages = [];
+        return $this;
+    }
+
+    /**
+     * Get the minimum and maximum number of constructor parameters for a rule class.
+     *
+     * @param string $class
+     * @return array{int, int}|null (Null if the class is not a valid rule)
+     */
+    private function getParamRange(string $class): ?array
+    {
+
+        if (!array_key_exists($class, $this->rule_params)) {
+            $this->rule_params[$class] = $this->resolveParamRange($class);
+        }
+
+        return $this->rule_params[$class] ?: null;
+
+    }
+
+    /**
+     * @param string $class
+     * @return array{int, int}|false
+     */
+    private function resolveParamRange(string $class): array|false
+    {
+
+        if (!class_exists($class) || !is_subclass_of($class, ValidationRuleInterface::class)) {
+            return false;
+        }
+
+        $rc = new ReflectionClass($class);
+
+        if (!$rc->isInstantiable()) {
+            return false;
+        }
+
+        $constructor = $rc->getConstructor();
+
+        if ($constructor === null) {
+            return [0, 0];
+        }
+
+        return [
+            $constructor->getNumberOfRequiredParameters(),
+            $constructor->isVariadic() ? PHP_INT_MAX : $constructor->getNumberOfParameters()
+        ];
+
+    }
+
+    /**
+     * Parse a list of rules into rule names and parameters.
+     *
+     * @param mixed $rule_list (String separated by a pipe, or array)
+     * @return list<array{string, list<mixed>}>
+     */
+    private function parseRules(mixed $rule_list): array
+    {
+
+        if (!is_array($rule_list)) {
+            return array_map([$this, 'parseDefinition'], explode('|', $this->stringify($rule_list)));
+        }
+
+        $definitions = [];
+
+        foreach ($rule_list as $key => $definition) {
+
+            if (is_string($key)) { // Rule name => parameters
+                $definitions[] = [trim($key), is_array($definition) ? array_values($definition) : [$definition]];
+            } else {
+                $definitions[] = $this->parseDefinition($definition);
+            }
+
+        }
+
+        return $definitions;
+
+    }
+
+    /**
+     * Parse a single rule definition string.
+     *
+     * @param mixed $definition
+     * @return array{string, list<mixed>}
+     */
+    private function parseDefinition(mixed $definition): array
+    {
+
+        $definition = explode(':', $this->stringify($definition), 2);
+
+        return [trim($definition[0]), isset($definition[1]) ? explode(',', $definition[1]) : []];
+
+    }
+
+    /**
+     * @param mixed $value
+     * @return string
+     */
+    private function stringify(mixed $value): string
+    {
+
+        if (is_scalar($value) || $value instanceof Stringable) {
+            return strval($value);
+        }
+
+        return '';
+
+    }
+
+    /**
+     * Add a validation message.
+     *
+     * @param string $input_key
+     * @param string $rule
+     * @param string $message
+     * @return void
+     */
+    private function addMessage(string $input_key, string $rule, string $message): void
+    {
+        $this->is_valid = false;
+        $this->messages[$input_key][$rule] = $message;
     }
 
     /**
      * Validate input against a set of rules.
      *
-     * @param array $input
-     * @param array $rules (Rules in dot notation)
+     * Validation results are added to those of any previous validation.
+     * Use reset to clear them.
+     *
+     * @param array<mixed> $input
+     * @param array<mixed> $rules (Key = array key in dot notation, value = rules separated by a pipe, or an array of rules)
      * @param bool $require_all (Require all rule keys to exist on the array?)
      * @param bool $first_error_only (Stop validation and return first error only)
      * @return self
@@ -133,145 +290,97 @@ class Validator
 
         foreach ($rules as $input_key => $rule_list) {
 
+            $input_key = (string)$input_key;
+
+            $definitions = $this->parseRules($rule_list);
+
+            $rule_names = array_column($definitions, 0);
+
             /*
-             * Check if all are required before evaluating rules
+             * Check if the key exists.
+             * If it is required and does not exist, ignore all other rules for this key.
              */
 
-            if ($require_all && $this->keyDoesNotExist($input, $input_key)) {
+            $required = new Required($input, $input_key);
 
-                $this->is_valid = false;
-                $this->messages[$input_key]['required'] = 'Key does not exist: ' . $input_key;
+            if (!$required->isValid()) {
+
+                if ($require_all) {
+                    $this->addMessage($input_key, 'required', 'Key does not exist: ' . $input_key);
+                } else if (in_array('required', $rule_names, true)) {
+                    $this->addMessage($input_key, 'required', $required->getMessage());
+                } else {
+                    continue; // Not required and does not exist, no need to validate
+                }
 
                 if ($first_error_only) {
                     return $this;
                 }
 
-                continue; // Do not evaluate any other rules
+                continue;
 
             }
 
-            $rule_list = explode('|', $rule_list); // Rules are separated by a pipe (|)
+            $value = Arr::get($input, $input_key);
 
-            foreach ($rule_list as $rule_definition) {
+            /*
+             * If nullable and = null, all other rules are negated
+             */
 
-                /*
-                 * Check if this key is required
-                 *
-                 * If rule exists and fails, ignore all other rules for this $input_key
-                 */
+            if ($value === null && in_array('nullable', $rule_names, true)) {
+                continue;
+            }
 
-                if (in_array('required', $rule_list)) {
+            foreach ($definitions as [$rule, $params]) {
 
-                    /** @var ValidationRuleInterface $rule_class */
-                    $rule_class = new $this->rules['required']($input, $input_key);
-
-                    if (!$rule_class->isValid()) {
-
-                        $this->is_valid = false;
-                        $this->messages[$input_key]['required'] = $rule_class->getMessage();
-
-                        if ($first_error_only) {
-                            return $this;
-                        }
-
-                        continue 2; // Stop iterating rules for this input key since it does not exist
-
-                    }
-
+                if ($rule === 'required' || $rule === 'nullable') {
+                    continue; // Already checked
                 }
 
-                /*
-                 * If not required and input key does not exist, no need to validate
-                 */
+                $class = $this->rules[$rule] ?? null;
+                $range = $class === null ? null : $this->getParamRange($class);
 
-                if (!isset($input[$input_key])) {
-                    continue 2;
-                }
+                if ($class === null || $range === null) {
 
-                /*
-                 * Check nullable
-                 */
-
-                if (in_array('nullable', $rule_list)) {
-
-                    /** @var ValidationRuleInterface $rule_class */
-                    $rule_class = new $this->rules['isNull'](Arr::get($input, $input_key, []));
-
-                    if ($rule_class->isValid()) { // If is null
-
-                        continue 2; // Stop iterating this input key since nullable and = null negates all other rules
-
-                    }
-
-                    /*
-                     * No error if not valid, because "nullable" allows for other types
-                     * which will be evaluated below.
-                     */
-
-                }
-
-                // Check all other rules
-
-                $definition = explode(':', $rule_definition, 2);
-
-                $rule = $definition[0];
-
-                if ($rule == 'required' || $rule == 'nullable') {
-                    continue; // Already checked, continue to next rule
-                }
-
-                if (!isset($this->rules[$rule])) {
-
-                    $this->is_valid = false;
-                    $this->messages[$input_key][$rule] = 'Invalid rule: ' . $rule;
+                    $this->addMessage($input_key, $rule, 'Invalid rule: ' . $rule);
 
                     if ($first_error_only) {
                         return $this;
                     }
 
-                    continue; // Continue to next rule
+                    continue;
 
                 }
 
-                if (!isset($definition[1])) { // No parameters defined in rule
+                array_unshift($params, $value); // Add subject to start of parameters
 
-                    $params = [Arr::get($input, $input_key)]; // Subject
+                $rule_class = null;
 
-                } else { // Parameters defined in rule
+                if (count($params) >= $range[0] && count($params) <= $range[1]) {
 
-                    $params = explode(',', $definition[1]);
-
-                    array_unshift($params, Arr::get($input, $input_key)); // Add subject to start of array
+                    try {
+                        $rule_class = new $class(...$params);
+                    } catch (TypeError) {
+                        $rule_class = null;
+                    }
 
                 }
 
-                /*
-                 * Check number of parameters
-                 */
+                if (!$rule_class instanceof ValidationRuleInterface) {
 
-                $rc = new ReflectionClass($this->rules[$rule]);
-                $rc_params = $rc->getConstructor()->getParameters();
-
-                if (count($rc_params) !== count($params)) {
-
-                    $this->is_valid = false;
-                    $this->messages[$input_key][$rule] = 'Invalid rule parameters: ' . $rule;
+                    $this->addMessage($input_key, $rule, 'Invalid rule parameters: ' . $rule);
 
                     if ($first_error_only) {
                         return $this;
                     }
 
-                    continue; // Continue to next rule
+                    continue;
 
                 }
-
-                /** @var ValidationRuleInterface $rule_class */
-                $rule_class = new $this->rules[$rule](...$params);
 
                 if (!$rule_class->isValid()) {
 
-                    $this->is_valid = false;
-                    $this->messages[$input_key][$rule] = $rule_class->getMessage();
+                    $this->addMessage($input_key, $rule, $rule_class->getMessage());
 
                     if ($first_error_only) {
                         return $this;
@@ -300,7 +409,7 @@ class Validator
     /**
      * Defined validation messages for specific array keys.
      *
-     * @var array
+     * @var array<string, string>
      */
     private array $key_messages = [];
 
@@ -309,7 +418,7 @@ class Validator
      *
      * Only this validation message will be returned with the key "key", regardless of the rule which caused it.
      *
-     * @param array $messages (key = array key in dot notation, value = message)
+     * @param array<string, string> $messages (key = array key in dot notation, value = message)
      * @return $this
      */
     public function setKeyMessages(array $messages): Validator
@@ -326,7 +435,7 @@ class Validator
     /**
      * Defined validation messages for specific array key rules.
      *
-     * @var array
+     * @var array<string, array<string, string>>
      */
     private array $rule_messages = [];
 
@@ -334,7 +443,7 @@ class Validator
      * Set validation messages for a specific array key rule.
      *
      * @param string $key (Array key in dot notation)
-     * @param array $rule_messages (Key = rule, Value = message)
+     * @param array<string, string> $rule_messages (Key = rule, Value = message)
      * @return $this
      */
     public function setRuleMessages(string $key, array $rule_messages): Validator
@@ -353,10 +462,10 @@ class Validator
      *
      * Array keys equal the array key in which the validation error occurred.
      * Array values are returned as an array whose keys equal the rule
-     * (or `key` when defined using the `seyKeyMessages` method),
+     * (or `key` when defined using the `setKeyMessages` method),
      * and whose value equal the message.
      *
-     * @return array
+     * @return array<string, array<string, string>>
      */
     public function getMessages(): array
     {

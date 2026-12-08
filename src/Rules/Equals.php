@@ -3,26 +3,29 @@
 namespace Bayfront\Validator\Rules;
 
 use Bayfront\Validator\Abstracts\Rule;
-use Bayfront\Validator\Interfaces\ValidationRuleInterface;
+use Bayfront\Validator\Support\Value;
 
 /**
  * Checks if values are equal.
+ *
+ * Numeric values are compared as numbers.
+ * Other values are compared as case-sensitive strings.
  */
-class Equals extends Rule implements ValidationRuleInterface
+class Equals extends Rule
 {
 
-    private float $value;
-    private float $compare;
+    private mixed $value;
+    private mixed $compare;
 
     /**
-     * @param mixed $value (float)
-     * @param mixed $compare (float)
+     * @param mixed $value (float|string)
+     * @param mixed $compare (float|string)
      */
     public function __construct(mixed $value, mixed $compare)
     {
 
-        $this->value = floatval($value);
-        $this->compare = floatval($compare);
+        $this->value = $value;
+        $this->compare = $compare;
 
         $this->setMessage('The values do not equal');
 
@@ -33,7 +36,13 @@ class Equals extends Rule implements ValidationRuleInterface
      */
     public function isValid(): bool
     {
-        return $this->value == $this->compare;
+        if (is_numeric($this->value) && is_numeric($this->compare)) {
+            return floatval($this->value) == floatval($this->compare);
+        }
+
+        $value = Value::toString($this->value);
+
+        return $value !== null && $value === Value::toString($this->compare);
     }
 
 }

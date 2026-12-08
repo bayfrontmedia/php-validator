@@ -3,12 +3,11 @@
 namespace Bayfront\Validator\Rules;
 
 use Bayfront\Validator\Abstracts\Rule;
-use Bayfront\Validator\Interfaces\ValidationRuleInterface;
 
 /**
  * Value is an uploaded file.
  */
-class IsFile extends Rule implements ValidationRuleInterface
+class IsFile extends Rule
 {
 
     private mixed $value;
@@ -32,6 +31,7 @@ class IsFile extends Rule implements ValidationRuleInterface
         if (!is_array($this->value)
             || !isset($this->value['name'])
             || !isset($this->value['tmp_name'])
+            || !is_string($this->value['tmp_name'])
             || (isset($this->value['error']) && $this->value['error'] !== UPLOAD_ERR_OK)
             || !is_uploaded_file($this->value['tmp_name'])) {
             return false;

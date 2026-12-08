@@ -2,8 +2,6 @@
 
 namespace Bayfront\Validator\Interfaces;
 
-use Bayfront\Validator\Abstracts\Rule;
-
 interface ValidationRuleInterface
 {
 
@@ -11,9 +9,9 @@ interface ValidationRuleInterface
      * Set validation error message.
      *
      * @param string $message
-     * @return Rule
+     * @return ValidationRuleInterface
      */
-    public function setMessage(string $message): Rule;
+    public function setMessage(string $message): ValidationRuleInterface;
 
     /**
      * Get validation error message.
