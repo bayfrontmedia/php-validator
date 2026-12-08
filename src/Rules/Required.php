@@ -4,12 +4,11 @@ namespace Bayfront\Validator\Rules;
 
 use Bayfront\ArrayHelpers\Arr;
 use Bayfront\Validator\Abstracts\Rule;
-use Bayfront\Validator\Interfaces\ValidationRuleInterface;
 
 /**
  * Required array key exists.
  */
-class Required extends Rule implements ValidationRuleInterface
+class Required extends Rule
 {
 
     private mixed $value;

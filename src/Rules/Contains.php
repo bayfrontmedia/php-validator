@@ -1,17 +1,18 @@
-<?php
+<?php /** @noinspection PhpPluralMixedCanBeReplacedWithArrayInspection */
 
 namespace Bayfront\Validator\Rules;
 
 use Bayfront\Validator\Abstracts\Rule;
-use Bayfront\Validator\Interfaces\ValidationRuleInterface;
+use Bayfront\Validator\Support\Value;
 
 /**
  * Checks if string value contains case-sensitive needle(s).
  */
-class Contains extends Rule implements ValidationRuleInterface
+class Contains extends Rule
 {
 
-    private string $value;
+    private ?string $value;
+    /** @var array<mixed> */
     private array $needles;
 
     /**
@@ -21,7 +22,7 @@ class Contains extends Rule implements ValidationRuleInterface
     public function __construct(mixed $value, mixed $needles)
     {
 
-        $this->value = strval($value);
+        $this->value = Value::toString($value);
         $this->needles = (array)$needles;
 
         $this->setMessage('The value does not contain a required needle');
@@ -34,10 +35,18 @@ class Contains extends Rule implements ValidationRuleInterface
     public function isValid(): bool
     {
 
+        if ($this->value === null) {
+            return false;
+        }
+
         foreach ($this->needles as $needle) {
-            if (!str_contains($this->value, $needle)) {
+
+            $needle = Value::paramToString($needle);
+
+            if ($needle === null || !str_contains($this->value, $needle)) {
                 return false;
             }
+
         }
 
         return true;

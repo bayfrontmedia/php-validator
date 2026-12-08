@@ -3,22 +3,23 @@
 namespace Bayfront\Validator\Rules;
 
 use Bayfront\Validator\Abstracts\Rule;
-use Bayfront\Validator\Interfaces\ValidationRuleInterface;
+use Bayfront\Validator\Support\Value;
 
 /**
  * Checks if string validates as an IP address.
  */
-class Ip extends Rule implements ValidationRuleInterface
+class Ip extends Rule
 {
 
-    private string $value;
+    private ?string $value;
 
     /**
      * @param mixed $value (string)
      */
     public function __construct(mixed $value)
     {
-        $this->value = strval($value);
+
+        $this->value = Value::toString($value);
         $this->setMessage('The value must be an IP address');
 
     }
@@ -28,7 +29,7 @@ class Ip extends Rule implements ValidationRuleInterface
      */
     public function isValid(): bool
     {
-        return filter_var($this->value, FILTER_VALIDATE_IP);
+        return $this->value !== null && filter_var($this->value, FILTER_VALIDATE_IP) !== false;
     }
 
 }

@@ -3,22 +3,23 @@
 namespace Bayfront\Validator\Rules;
 
 use Bayfront\Validator\Abstracts\Rule;
-use Bayfront\Validator\Interfaces\ValidationRuleInterface;
+use Bayfront\Validator\Support\Value;
 
 /**
  * Checks if string validates as an email address.
  */
-class Email extends Rule implements ValidationRuleInterface
+class Email extends Rule
 {
 
-    private string $value;
+    private ?string $value;
 
     /**
      * @param mixed $value (string)
      */
     public function __construct(mixed $value)
     {
-        $this->value = strval($value);
+
+        $this->value = Value::toString($value);
         $this->setMessage('The value must be an email address');
 
     }
@@ -28,7 +29,7 @@ class Email extends Rule implements ValidationRuleInterface
      */
     public function isValid(): bool
     {
-        return filter_var($this->value, FILTER_VALIDATE_EMAIL);
+        return $this->value !== null && filter_var($this->value, FILTER_VALIDATE_EMAIL) !== false;
     }
 
 }

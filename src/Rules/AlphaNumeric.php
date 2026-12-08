@@ -3,22 +3,23 @@
 namespace Bayfront\Validator\Rules;
 
 use Bayfront\Validator\Abstracts\Rule;
-use Bayfront\Validator\Interfaces\ValidationRuleInterface;
+use Bayfront\Validator\Support\Value;
 
 /**
  * Checks if string only contains alphanumeric characters.
  */
-class AlphaNumeric extends Rule implements ValidationRuleInterface
+class AlphaNumeric extends Rule
 {
 
-    private string $value;
+    private ?string $value;
 
     /**
      * @param mixed $value (string)
      */
     public function __construct(mixed $value)
     {
-        $this->value = strval($value);
+
+        $this->value = Value::toString($value);
         $this->setMessage('The value must contain only alphanumeric characters');
 
     }
@@ -28,7 +29,7 @@ class AlphaNumeric extends Rule implements ValidationRuleInterface
      */
     public function isValid(): bool
     {
-        return ctype_alnum($this->value);
+        return $this->value !== null && ctype_alnum($this->value);
     }
 
 }

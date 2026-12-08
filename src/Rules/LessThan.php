@@ -3,15 +3,15 @@
 namespace Bayfront\Validator\Rules;
 
 use Bayfront\Validator\Abstracts\Rule;
-use Bayfront\Validator\Interfaces\ValidationRuleInterface;
+use Bayfront\Validator\Support\Value;
 
 /**
  * Checks if value is less than a given number.
  */
-class LessThan extends Rule implements ValidationRuleInterface
+class LessThan extends Rule
 {
 
-    private float $value;
+    private ?float $value;
     private float $compare;
 
     /**
@@ -21,8 +21,8 @@ class LessThan extends Rule implements ValidationRuleInterface
     public function __construct(mixed $value, mixed $compare)
     {
 
-        $this->value = floatval($value);
-        $this->compare = floatval($compare);
+        $this->value = Value::toFloat($value);
+        $this->compare = Value::paramToFloat($compare);
 
         $this->setMessage('The value must be less than ' . $this->compare);
 
@@ -33,7 +33,7 @@ class LessThan extends Rule implements ValidationRuleInterface
      */
     public function isValid(): bool
     {
-        return $this->value < $this->compare;
+        return $this->value !== null && $this->value < $this->compare;
     }
 
 }

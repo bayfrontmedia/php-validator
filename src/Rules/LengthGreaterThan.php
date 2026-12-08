@@ -3,15 +3,15 @@
 namespace Bayfront\Validator\Rules;
 
 use Bayfront\Validator\Abstracts\Rule;
-use Bayfront\Validator\Interfaces\ValidationRuleInterface;
+use Bayfront\Validator\Support\Value;
 
 /**
  * Checks if value length is greater than a given length.
  */
-class LengthGreaterThan extends Rule implements ValidationRuleInterface
+class LengthGreaterThan extends Rule
 {
 
-    private string $value;
+    private ?string $value;
     private int $length;
 
     /**
@@ -21,8 +21,8 @@ class LengthGreaterThan extends Rule implements ValidationRuleInterface
     public function __construct(mixed $value, mixed $length)
     {
 
-        $this->value = strval($value);
-        $this->length = intval($length);
+        $this->value = Value::toString($value);
+        $this->length = Value::paramToInt($length);
 
         $this->setMessage('The value must have a length greater than ' . $this->length);
 
@@ -33,7 +33,7 @@ class LengthGreaterThan extends Rule implements ValidationRuleInterface
      */
     public function isValid(): bool
     {
-        return strlen($this->value) > $this->length;
+        return $this->value !== null && strlen($this->value) > $this->length;
     }
 
 }

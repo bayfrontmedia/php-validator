@@ -3,12 +3,11 @@
 namespace Bayfront\Validator\Rules;
 
 use Bayfront\Validator\Abstracts\Rule;
-use Bayfront\Validator\Interfaces\ValidationRuleInterface;
 
 /**
  * Value is a JSON string.
  */
-class IsJson extends Rule implements ValidationRuleInterface
+class IsJson extends Rule
 {
 
     private mixed $value;
@@ -18,6 +17,7 @@ class IsJson extends Rule implements ValidationRuleInterface
      */
     public function __construct(mixed $value)
     {
+
         $this->value = $value;
         $this->setMessage('The value must be a JSON string');
 

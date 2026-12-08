@@ -3,13 +3,12 @@
 namespace Bayfront\Validator\Rules;
 
 use Bayfront\Validator\Abstracts\Rule;
-use Bayfront\Validator\Interfaces\ValidationRuleInterface;
 
 /**
  * Checks if values are different.
  * Strings are compared as case-sensitive.
  */
-class Different extends Rule implements ValidationRuleInterface
+class Different extends Rule
 {
 
     private mixed $value;

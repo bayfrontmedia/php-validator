@@ -3,12 +3,11 @@
 namespace Bayfront\Validator\Rules;
 
 use Bayfront\Validator\Abstracts\Rule;
-use Bayfront\Validator\Interfaces\ValidationRuleInterface;
 
 /**
  * Checks if string only contains numeric characters.
  */
-class Numeric extends Rule implements ValidationRuleInterface
+class Numeric extends Rule
 {
 
     private mixed $value;
